@@ -617,7 +617,8 @@ pub fn run() {
             list_error_log_days,
             read_error_log_day,
             record_frontend_error,
-            update_global_shortcut
+            update_global_shortcut,
+            tray::set_tray_usage_items
         ])
         .setup(|app| {
             #[cfg(target_os = "macos")]

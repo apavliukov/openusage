@@ -15,7 +15,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Star } from "lucide-react";
 import { useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
@@ -45,6 +45,7 @@ interface PluginConfig {
   id: string;
   name: string;
   enabled: boolean;
+  pinned: boolean;
 }
 
 const TRAY_PREVIEW_SIZE_PX = getTrayIconSizePx(1);
@@ -209,9 +210,11 @@ function MenubarIconStylePreview({
 function SortablePluginItem({
   plugin,
   onToggle,
+  onTogglePin,
 }: {
   plugin: PluginConfig;
   onToggle: (id: string) => void;
+  onTogglePin: (id: string) => void;
 }) {
   const {
     attributes,
@@ -257,6 +260,24 @@ function SortablePluginItem({
         {plugin.name}
       </span>
 
+      {plugin.enabled && (
+        <button
+          type="button"
+          aria-label={plugin.pinned ? `Unpin ${plugin.name} from tray` : `Show ${plugin.name} in tray`}
+          title={plugin.pinned ? "Shown in tray (click to unpin)" : "Show in tray"}
+          onClick={(e) => {
+            e.stopPropagation();
+            onTogglePin(plugin.id);
+          }}
+          className={cn(
+            "transition-colors",
+            plugin.pinned ? "text-amber-500" : "text-muted-foreground/50 hover:text-foreground"
+          )}
+        >
+          <Star className="h-4 w-4" fill={plugin.pinned ? "currentColor" : "none"} />
+        </button>
+      )}
+
       {/* Wrap to stop Base UI's internal input.click() from bubbling to the row div */}
       <span onClick={(e) => e.stopPropagation()}>
         <Checkbox
@@ -273,6 +294,7 @@ interface SettingsPageProps {
   plugins: PluginConfig[];
   onReorder: (orderedIds: string[]) => void;
   onToggle: (id: string) => void;
+  onTogglePin: (id: string) => void;
   autoUpdateInterval: AutoUpdateIntervalMinutes;
   onAutoUpdateIntervalChange: (value: AutoUpdateIntervalMinutes) => void;
   themeMode: ThemeMode;
@@ -296,6 +318,7 @@ export function SettingsPage({
   plugins,
   onReorder,
   onToggle,
+  onTogglePin,
   autoUpdateInterval,
   onAutoUpdateIntervalChange,
   themeMode,
@@ -559,7 +582,7 @@ export function SettingsPage({
       <section>
         <h3 className="text-lg font-semibold mb-0">Plugins</h3>
         <p className="text-sm text-muted-foreground mb-2">
-          Your AI coding lineup
+          Your AI coding lineup. Star one to always show it in the tray.
         </p>
         <div className="bg-muted/50 rounded-lg p-1 space-y-1">
           <DndContext
@@ -576,6 +599,7 @@ export function SettingsPage({
                   key={plugin.id}
                   plugin={plugin}
                   onToggle={onToggle}
+                  onTogglePin={onTogglePin}
                 />
               ))}
             </SortableContext>

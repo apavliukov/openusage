@@ -94,6 +94,18 @@ describe("settings", () => {
     expect(normalized).toEqual({ order: ["b", "a"], disabled: ["a"] })
   })
 
+  it("keeps tray pin only for known plugins", () => {
+    const plugins = [
+      { id: "a", name: "A", iconUrl: "", lines: [], primaryCandidates: [] },
+    ] as PluginMeta[]
+    expect(
+      normalizePluginSettings({ order: ["a"], disabled: [], trayPinned: "a" }, plugins).trayPinned
+    ).toBe("a")
+    expect(
+      normalizePluginSettings({ order: ["a"], disabled: [], trayPinned: "gone" }, plugins).trayPinned
+    ).toBeUndefined()
+  })
+
   it("auto-disables new non-default plugins", () => {
     const plugins: PluginMeta[] = [
       { id: "claude", name: "Claude", iconUrl: "", lines: [], primaryCandidates: [] },

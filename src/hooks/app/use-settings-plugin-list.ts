@@ -6,6 +6,7 @@ export type SettingsPluginState = {
   id: string
   name: string
   enabled: boolean
+  pinned: boolean
 }
 
 type UseSettingsPluginListArgs = {
@@ -26,6 +27,7 @@ export function useSettingsPluginList({ pluginSettings, pluginsMeta }: UseSettin
           id,
           name: meta.name,
           enabled: !pluginSettings.disabled.includes(id),
+          pinned: pluginSettings.trayPinned === id,
         }
       })
       .filter((plugin): plugin is SettingsPluginState => Boolean(plugin))

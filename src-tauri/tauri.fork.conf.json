@@ -1,0 +1,12 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": false
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": [
+        "https://github.com/apavliukov/openusage/releases/download/fork-latest/latest.json"
+      ]
+    }
+  }
+}

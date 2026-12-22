@@ -163,6 +163,7 @@ function App() {
   const {
     handleReorder,
     handleToggle,
+    handleTogglePin,
   } = useSettingsPluginActions({
     pluginSettings,
     setPluginSettings,
@@ -256,6 +257,7 @@ function App() {
         onRetryPlugin: handleRetryPlugin,
         onReorder: handleReorder,
         onToggle: handleToggle,
+        onTogglePin: handleTogglePin,
         onAutoUpdateIntervalChange: handleAutoUpdateIntervalChange,
         onThemeModeChange: handleThemeModeChange,
         onDisplayModeChange: handleDisplayModeChange,
