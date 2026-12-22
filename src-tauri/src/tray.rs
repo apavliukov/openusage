@@ -1,5 +1,5 @@
-use tauri::image::Image;
 use std::sync::Mutex;
+use tauri::image::Image;
 
 use serde::Deserialize;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
@@ -81,13 +81,25 @@ fn build_menu(app_handle: &AppHandle, usage: &[TrayUsageItem]) -> tauri::Result<
     // Usage rows first: one click on the tray icon shows all limits.
     for (i, item) in usage.iter().enumerate() {
         let id = format!("{USAGE_ITEM_PREFIX}{}:{i}", item.plugin_id);
-        menu.append(&MenuItem::with_id(app_handle, id, &item.text, true, None::<&str>)?)?;
+        menu.append(&MenuItem::with_id(
+            app_handle,
+            id,
+            &item.text,
+            true,
+            None::<&str>,
+        )?)?;
     }
     if !usage.is_empty() {
         menu.append(&PredefinedMenuItem::separator(app_handle)?)?;
     }
 
-    menu.append(&MenuItem::with_id(app_handle, "show_stats", "Show Stats", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(
+        app_handle,
+        "show_stats",
+        "Show Stats",
+        true,
+        None::<&str>,
+    )?)?;
     menu.append(&MenuItem::with_id(
         app_handle,
         "go_to_settings",
@@ -111,8 +123,20 @@ fn build_menu(app_handle: &AppHandle, usage: &[TrayUsageItem]) -> tauri::Result<
     menu.append(&log_level_submenu)?;
 
     menu.append(&PredefinedMenuItem::separator(app_handle)?)?;
-    menu.append(&MenuItem::with_id(app_handle, "about", "About OpenUsage", true, None::<&str>)?)?;
-    menu.append(&MenuItem::with_id(app_handle, "quit", "Quit", true, None::<&str>)?)?;
+    menu.append(&MenuItem::with_id(
+        app_handle,
+        "about",
+        "About OpenUsage",
+        true,
+        None::<&str>,
+    )?)?;
+    menu.append(&MenuItem::with_id(
+        app_handle,
+        "quit",
+        "Quit",
+        true,
+        None::<&str>,
+    )?)?;
     Ok(menu)
 }
 
@@ -242,7 +266,6 @@ pub fn create(app_handle: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-
 #[cfg(test)]
 mod tests {
     use super::usage_plugin_id;
@@ -250,7 +273,10 @@ mod tests {
     #[test]
     fn parses_usage_menu_ids() {
         assert_eq!(usage_plugin_id("usage:claude:0"), Some("claude"));
-        assert_eq!(usage_plugin_id("usage:jetbrains-ai-assistant:12"), Some("jetbrains-ai-assistant"));
+        assert_eq!(
+            usage_plugin_id("usage:jetbrains-ai-assistant:12"),
+            Some("jetbrains-ai-assistant")
+        );
         assert_eq!(usage_plugin_id("show_stats"), None);
     }
 }
