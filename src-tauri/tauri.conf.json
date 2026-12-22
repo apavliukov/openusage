@@ -63,7 +63,8 @@
     "resources": [
       "resources/bundled_plugins/**/*",
       "resources/WINDOWS-PORTABLE.txt",
-      "icons/tray-icon.png"
+      "icons/tray-icon.png",
+      "icons/tray-icon-white.png"
     ],
     "externalBin": [
       "binaries/openusage-cli"

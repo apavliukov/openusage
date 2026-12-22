@@ -88,8 +88,23 @@ export function useSettingsPluginActions({
     startBatch,
   ])
 
+  // Star a provider to always show it in the tray icon. Star again to unpin.
+  const handleTogglePin = useCallback((id: string) => {
+    if (!pluginSettings) return
+    const nextSettings: PluginSettings = {
+      ...pluginSettings,
+      trayPinned: pluginSettings.trayPinned === id ? null : id,
+    }
+    setPluginSettings(nextSettings)
+    scheduleTrayIconUpdate("settings", 0)
+    void savePluginSettings(nextSettings).catch((error) => {
+      console.error("Failed to save tray pin:", error)
+    })
+  }, [pluginSettings, scheduleTrayIconUpdate, setPluginSettings])
+
   return {
     handleReorder,
     handleToggle,
+    handleTogglePin,
   }
 }

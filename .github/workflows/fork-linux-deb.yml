@@ -1,0 +1,55 @@
+name: Fork Linux .deb
+
+# Builds the fork's Linux .deb and puts it on the "fork-latest" release.
+# Update on the laptop: bash scripts/fork-update.sh
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-linux-deb
+  cancel-in-progress: true
+
+jobs:
+  deb:
+    if: github.repository == 'apavliukov/openusage'
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf libsecret-1-dev build-essential
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+
+      # Fork config: no upstream updater (it would overwrite the fork with upstream builds).
+      - name: Build .deb
+        run: bun tauri build --bundles deb --config src-tauri/tauri.fork.conf.json
+
+      - name: Publish to fork-latest release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          DEB=$(find target src-tauri/target -path '*/bundle/deb/*.deb' -print -quit 2>/dev/null)
+          test -n "$DEB" || { echo "No .deb built"; exit 1; }
+          cp "$DEB" openusage-fork_amd64.deb
+          gh release view fork-latest >/dev/null 2>&1 || \
+            gh release create fork-latest --prerelease --title "Fork latest" --notes "Linux .deb built from main."
+          gh release upload fork-latest openusage-fork_amd64.deb --clobber
+          git tag -f fork-latest && git push -f origin fork-latest

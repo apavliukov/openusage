@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { resolveResource } from "@tauri-apps/api/path"
 import { TrayIcon } from "@tauri-apps/api/tray"
-import { isTauri } from "@tauri-apps/api/core"
+import { invoke, isTauri } from "@tauri-apps/api/core"
 import type { PluginMeta } from "@/lib/plugin-types"
 import type { DisplayMode, MenubarIconStyle, PluginSettings, ThemeMode } from "@/lib/settings"
 import { getEnabledPluginIds } from "@/lib/settings"
@@ -9,6 +9,10 @@ import { getTrayIconSizePx, renderTrayBarsIcon } from "@/lib/tray-bars-icon"
 import { getTrayPrimaryBars, type TrayPrimaryBar } from "@/lib/tray-primary-progress"
 import { formatTrayPercentText, formatTrayTooltip } from "@/lib/tray-tooltip"
 import type { PluginState } from "@/hooks/app/types"
+import { areTrayUsageItemsEqual, buildTrayUsageItems, type TrayUsageItem } from "@/lib/tray-menu-items"
+
+// Menu reset timers ("Resets in 2h 10m") are refreshed at least this often.
+const TRAY_MENU_REFRESH_MS = 60_000
 
 type TrayUpdateReason = "probe" | "settings" | "init"
 
@@ -28,10 +32,10 @@ function isLinuxTrayRuntime(): boolean {
   )
 }
 
-function getTrayForegroundColor(themeMode: ThemeMode, isLinuxTray: boolean): "black" | "white" {
-  if (isLinuxTray) {
-    return getSystemDarkMode() ? "white" : "black"
-  }
+export function getTrayForegroundColor(themeMode: ThemeMode, isLinuxTray: boolean): "black" | "white" {
+  // Linux top bars (GNOME/Ubuntu, KDE default) stay dark whatever the app/system theme,
+  // and WebKitGTK's prefers-color-scheme flips unpredictably. Always draw white there.
+  if (isLinuxTray) return "white"
 
   if (themeMode === "dark") return "white"
   if (themeMode === "light") return "black"
@@ -111,6 +115,7 @@ export function useTrayIcon({
   const activeViewRef = useRef(activeView)
   const themeModeRef = useRef(themeMode)
   const lastTrayProviderIdRef = useRef<string | null>(null)
+  const lastTrayUsageItemsRef = useRef<TrayUsageItem[] | null>(null)
   const initialIsLinuxTray = isLinuxTrayRuntime()
   const isLinuxTrayRef = useRef(initialIsLinuxTray)
   const trayForegroundColorRef = useRef<"black" | "white">(
@@ -140,6 +145,24 @@ export function useTrayIcon({
   useEffect(() => {
     activeViewRef.current = activeView
   }, [activeView])
+
+  // Tray menu rows with all providers' limits (one click on the icon shows them).
+  // Only re-sent when text changes: rebuilding the menu can close it if open.
+  const syncTrayMenu = useCallback(() => {
+    const usageItems = buildTrayUsageItems({
+      pluginsMeta: pluginsMetaRef.current,
+      pluginSettings: pluginSettingsRef.current,
+      pluginStates: pluginStatesRef.current,
+      displayMode: displayModeRef.current,
+      nowMs: Date.now(),
+    })
+    const lastUsageItems = lastTrayUsageItemsRef.current
+    if (lastUsageItems && areTrayUsageItemsEqual(lastUsageItems, usageItems)) return
+    lastTrayUsageItemsRef.current = usageItems
+    invoke("set_tray_usage_items", { items: usageItems }).catch((e) => {
+      console.error("Failed to update tray menu:", e)
+    })
+  }, [])
 
   const scheduleTrayIconUpdate = useCallback((
     _reason: TrayUpdateReason,
@@ -230,6 +253,8 @@ export function useTrayIcon({
       }
 
       const currentSettings = pluginSettingsRef.current
+      syncTrayMenu()
+
       if (!currentSettings) {
         setTraySettingsPreview(EMPTY_TRAY_SETTINGS_PREVIEW)
         restoreGaugeIcon()
@@ -251,7 +276,10 @@ export function useTrayIcon({
         nextActiveView !== "home" && nextActiveView !== "settings" ? nextActiveView : null
 
       let trayProviderId: string | null = null
-      if (activeProviderId && enabledPluginIds.includes(activeProviderId)) {
+      const pinnedId = currentSettings.trayPinned ?? null
+      if (pinnedId && enabledPluginIds.includes(pinnedId)) {
+        trayProviderId = pinnedId
+      } else if (activeProviderId && enabledPluginIds.includes(activeProviderId)) {
         trayProviderId = activeProviderId
       } else if (
         lastTrayProviderIdRef.current &&
@@ -381,7 +409,7 @@ export function useTrayIcon({
           finalizeUpdate()
         })
     }, delayMs)
-  }, [])
+  }, [syncTrayMenu])
 
   useEffect(() => {
     const nextIsLinuxTray = isLinuxTrayRuntime()
@@ -451,7 +479,9 @@ export function useTrayIcon({
         trayInitializedRef.current = true
 
         try {
-          trayGaugeIconPathRef.current = await resolveResource("icons/tray-icon.png")
+          trayGaugeIconPathRef.current = await resolveResource(
+            isLinuxTrayRef.current ? "icons/tray-icon-white.png" : "icons/tray-icon.png"
+          )
         } catch (e) {
           console.error("Failed to resolve tray gauge icon resource:", e)
         }
@@ -479,6 +509,12 @@ export function useTrayIcon({
     if (!trayReady) return
     scheduleTrayIconUpdate("settings", 0)
   }, [activeView, menubarIconStyle, scheduleTrayIconUpdate, trayReady])
+
+  useEffect(() => {
+    if (!trayReady) return
+    const id = window.setInterval(syncTrayMenu, TRAY_MENU_REFRESH_MS)
+    return () => window.clearInterval(id)
+  }, [syncTrayMenu, trayReady])
 
   useEffect(() => {
     return () => {

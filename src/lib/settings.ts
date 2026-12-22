@@ -8,6 +8,8 @@ export const REFRESH_COOLDOWN_MS = 300_000;
 export type PluginSettings = {
   order: string[];
   disabled: string[];
+  // Provider shown in the tray icon (starred in Settings). Null = follow last opened provider.
+  trayPinned?: string | null;
 };
 
 export type AutoUpdateIntervalMinutes = 5 | 15 | 30 | 60;
@@ -102,6 +104,7 @@ export async function loadPluginSettings(): Promise<PluginSettings> {
   return {
     order: Array.isArray(stored.order) ? stored.order : [],
     disabled: Array.isArray(stored.disabled) ? stored.disabled : [],
+    ...(typeof stored.trayPinned === "string" ? { trayPinned: stored.trayPinned } : {}),
   };
 }
 
@@ -159,7 +162,9 @@ export function normalizePluginSettings(
       disabled.push(id);
     }
   }
-  return { order, disabled };
+  const trayPinned =
+    settings.trayPinned && knownSet.has(settings.trayPinned) ? settings.trayPinned : null;
+  return { order, disabled, ...(trayPinned ? { trayPinned } : {}) };
 }
 
 export function arePluginSettingsEqual(
@@ -168,6 +173,7 @@ export function arePluginSettingsEqual(
 ): boolean {
   if (a.order.length !== b.order.length) return false;
   if (a.disabled.length !== b.disabled.length) return false;
+  if ((a.trayPinned ?? null) !== (b.trayPinned ?? null)) return false;
   for (let i = 0; i < a.order.length; i += 1) {
     if (a.order[i] !== b.order[i]) return false;
   }

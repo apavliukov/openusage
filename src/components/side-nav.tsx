@@ -1,5 +1,5 @@
 import { useCallback } from "react"
-import { CircleHelp, Settings } from "lucide-react"
+import { CircleHelp, Settings, X } from "lucide-react"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { invoke } from "@tauri-apps/api/core"
 import { Menu, MenuItem, PredefinedMenuItem } from "@tauri-apps/api/menu"
@@ -270,6 +270,17 @@ export function SideNav({
         aria-label="Settings"
       >
         <Settings className="size-6" />
+      </NavButton>
+
+      {/* Close panel (Esc also works) */}
+      <NavButton
+        isActive={false}
+        onClick={() => {
+          invoke("hide_panel").catch(console.error)
+        }}
+        aria-label="Close"
+      >
+        <X className="size-6" />
       </NavButton>
     </nav>
   )

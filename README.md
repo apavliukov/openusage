@@ -12,6 +12,14 @@ OpenUsage Community is an independent, community-maintained continuation of the 
 
 The goal of this fork is to continue the cross-platform Tauri-based direction with official Linux support, Windows support, best-effort macOS support, and simple provider maintenance.
 
+> **This is apavliukov's personal fork.** Changes vs upstream:
+> - Linux tray icon is always white (Ubuntu/GNOME top bar is dark).
+> - Click the tray icon: the menu lists limits of every enabled provider (click a row to open it).
+> - Star a provider in Settings → Plugins to always show it in the tray icon.
+> - Close (✕) button in the side bar.
+> - Linux `.deb` built on every push to `main` (`fork-latest` release). Install/update: `bash scripts/fork-update.sh`.
+>   Upstream auto-updater is off in fork builds.
+
 See your usage at a glance from your menu bar or system tray. No digging through dashboards.
 
 ![OpenUsage Community Screenshot](banner.png)
